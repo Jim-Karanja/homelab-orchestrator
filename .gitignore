@@ -1,0 +1,15 @@
+# Ignore local data persistence (Security & Size)
+etc-pihole/
+etc-dnsmasq.d/
+npm-data/
+npm-letsencrypt/
+prometheus/data/
+portainer_data/
+config/
+elasticsearch_data/
+
+# Ignore sensitive env files if you create them
+*.env
+
+# System files
+.DS_Store

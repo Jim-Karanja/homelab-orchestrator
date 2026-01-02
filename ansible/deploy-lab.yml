@@ -1,0 +1,54 @@
+---
+- name: Deploy Homelab Orchestrator
+  hosts: homelab
+  become: true
+  vars:
+    homelab_path: "/home/jim/homelab"
+    required_dirs:
+      - "{{ homelab_path }}/prometheus"
+      - "{{ homelab_path }}/npm-data"
+      - "{{ homelab_path }}/config"
+
+  tasks:
+    - name: Install prerequisite packages
+      apt:
+        name: [apt-transport-https, ca-certificates, curl, software-properties-common, python3-pip]
+        state: present
+        update_cache: yes
+
+    - name: Ensure Docker is installed
+      shell: curl -sSL https://get.docker.com | sh
+      args:
+        creates: /usr/bin/docker
+
+    - name: Create Homelab Directory Structure
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: jim
+        group: jim
+        mode: '0755'
+      loop: "{{ required_dirs }}"
+
+    - name: Copy Prometheus Config
+      copy:
+        dest: "{{ homelab_path }}/prometheus/prometheus.yml"
+        content: |
+          global:
+            scrape_interval: 15s
+          scrape_configs:
+            - job_name: 'node'
+              static_configs:
+                - targets: ['node-exporter:9100']
+        owner: jim
+        group: jim
+
+    - name: Deploy Docker Compose Stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ homelab_path }}"
+        state: present
+      register: output
+
+    - name: Show Results
+      debug:
+        var: output
